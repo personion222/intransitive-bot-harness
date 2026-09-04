@@ -35,5 +35,6 @@ class Game:
 			for cidx, p in enumerate(r):
 				if
 
+
 game = Game()
 game.print_board()
