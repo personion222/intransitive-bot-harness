@@ -55,7 +55,7 @@ class Game:
 		self.board_reset(self.board)
 		self.cur_player = 1 # use 1 as blue and -1 as red
 
-		self.winner = 0 # 1 if blue wins, -1 if red wins, 67 if it is a draw
+		self.winner = None # None if no winners yet, 1 if blue wins, -1 if red wins, 0 if it is a draw
 		self.win_reason = "no winners yet"
 
 		self.blue_pieces = self.red_pieces = 10
@@ -64,7 +64,7 @@ class Game:
 
 	def print_board(self):
 		'''prints gamestate'''
-		if not self.winner:
+		if self.winner is None:
 			print(f"{PLAYER[self.cur_player]} to move!")
 
 		for ridx, r in enumerate(self.board):
@@ -72,7 +72,7 @@ class Game:
 			print(' '.join((PRINTKEY[square] for square in r)))
 		print("\033[32m  " + ' '.join([str(i) for i in range(9)]) + "\033[0m")
 
-		if self.winner:
+		if self.winner is not None:
 			print(self.win_reason)
 
 	@staticmethod
@@ -148,7 +148,7 @@ class Game:
 			self.winner = -1
 			self.win_reason = f"{PLAYER[self.winner]} WINS by capturing all blue pieces."
 		if self.boring >= repetition:
-			self.winner = 67
+			self.winner = 0
 			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {repetition} moves"
 
 		self.cur_player *= -1 # flip current player
@@ -171,7 +171,7 @@ class Game:
 		else:
 			input()
 
-		while not self.winner:
+		while self.winner is None:
 			if self.cur_player == 1:
 				src, dst = bluebot.make_move([[self.board[i][j] for j in range(9)] for i in range(9)])
 			else:
