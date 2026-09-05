@@ -2,12 +2,40 @@ import time
 from resources import *
 
 
+DIRECTIONS = (
+	(-1, -1), (-1, 0), (-1, 1),
+	(0, -1), (0, 1),
+	(1, -1), (1, 0), (1, 1)
+)
+PRINTKEY = {
+	State.empty: '\033[0m.',
+	State.myPaper: '\033[34mP\033[0m',
+	State.myRock: '\033[34mR\033[0m',
+	State.myScissors: '\033[34mS\033[0m',
+	State.opPaper: '\033[31mp\033[0m',
+	State.opRock: '\033[31mr\033[0m',
+	State.opScissors: '\033[31ms\033[0m',
+}
+PLAYER = {
+	1: '\033[34mBlue\033[0m',
+	-1: '\033[31mRed\033[0m',
+	0: 'N/A'
+}
+OPPOSITE = {
+    State.myScissors: State.opScissors,
+    State.myRock: State.opRock,
+    State.myPaper: State.opPaper,
+    State.opScissors: State.myScissors,
+    State.opRock: State.myRock,
+    State.opPaper: State.myPaper,
+    State.empty: State.empty
+}
+
+
 class Game:
 	def __init__(self):
 		# in board, blue player is stored as myPaper/myRock/myScissors
 		self.board = [[State.empty] * 9 for _ in range(9)]
-		self.board_cpy = [[State.empty] * 9 for _ in range(9)] # a syncronized copy of board passed to a bot (prevent bot from changing the actual board state)
-		self.board_rev = [[State.empty] * 9 for _ in range(9)] # likewise but from red's perspective
 		self.game_reset()
 
 	@staticmethod
@@ -25,8 +53,6 @@ class Game:
 
 	def game_reset(self):
 		self.board_reset(self.board)
-		self.board_reset(self.board_rev)
-		self.board_reset(self.board_cpy)
 		self.cur_player = 1 # use 1 as blue and -1 as red
 		self.winner = 0
 
@@ -101,10 +127,6 @@ class Game:
 		
 		self.board[dst[0]][dst[1]] = srcstate
 		self.board[src[0]][src[1]] = State.empty
-		self.board_cpy[dst[0]][dst[1]] = srcstate
-		self.board_cpy[src[0]][src[1]] = State.empty
-		self.board_rev[~dst[0]][~dst[1]] = srcstate # bitwise magic wololooooo
-		self.board_rev[~src[0]][~src[1]] = State.empty
 
 		if 1 <= self.board[0][8].value <= 3:
 			self.winner = 1
@@ -114,7 +136,15 @@ class Game:
 		self.cur_player *= -1 # flip current player
 		return None
 
-	def run_game(self, bluef, redf, delay):
+	def run_game(self, bluebot, redbot, delay):
+		# function signature checks
+		if not hasattr(bluebot, "make_move"):
+			print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function does not exist")
+			return
+		if not hasattr(redbot, "make_move"):
+			print(f"{PLAYER[-1]}\033[33m PROGRAM ERROR: make_move function does not exist")
+			return
+		
 		self.game_reset()
 		self.print_board()
 
@@ -125,9 +155,9 @@ class Game:
 
 		while not self.winner:
 			if self.cur_player == 1:
-				src, dst = bluef(self.board_cpy)
+				src, dst = bluebot.make_move([[self.board[i][j] for j in range(9)] for i in range(9)])
 			else:
-				src, dst = redf(self.board_rev)
+				src, dst = redbot.make_move([[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)])
 
 			print(f"{PLAYER[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}). (row column)")
 			result = self.play_move(src, dst)
