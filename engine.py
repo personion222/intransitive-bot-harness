@@ -67,16 +67,6 @@ class Game:
 			print(' '.join((PRINTKEY[square] for square in r)))
 		print("\033[32m  " + ' '.join([str(i) for i in range(9)]) + "\033[0m")
 
-	def surrounding_tiles(self, r, c):
-		'''returns in-bounds movement tiles for any coordinate'''
-		tiles = []
-		for direction in DIRECTIONS:
-			tile_r, tile_c = r + direction[0], c + direction[1]
-			if 0 <= tile_r <= 8 and 0 <= tile_c <= 8:
-				tiles.append((tile_r, tile_c))
-
-		return tiles
-
 	@staticmethod
 	def can_move(a, b):
 		if b == State.empty:
@@ -157,7 +147,8 @@ class Game:
 			if self.cur_player == 1:
 				src, dst = bluebot.make_move([[self.board[i][j] for j in range(9)] for i in range(9)])
 			else:
-				src, dst = redbot.make_move([[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)])
+				src, dst = redbot.make_move([[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)]) # bitwise magic wololooo
+				src, dst = (8-src[0], 8-src[1]), (8-dst[0], 8-dst[1])
 
 			print(f"{PLAYER[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}). (row column)")
 			result = self.play_move(src, dst)

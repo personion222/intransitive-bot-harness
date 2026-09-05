@@ -6,7 +6,7 @@ import sys, importlib
 # -------- SETTINGS --------
 
 blue = "2iq"
-red = "20iq"
+red = "2iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
 delay = 1 # second(s)
