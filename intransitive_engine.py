@@ -26,6 +26,13 @@ class Game:
 	def __init__(self):
 		# in board, blue player is stored as myPaper/myRock/myScissors
 		self.board = [[State.empty] * 9 for _ in range(9)]
+		self.game_reset()
+
+	def game_reset(self):
+		for i in range(9):
+			for j in range(9):
+				self.board[i][j] = State.empty
+
 		self.board[1][5] = self.board[2][6] = self.board[3][7] = State.opRock
 		self.board[1][4] = self.board[2][5] = self.board[3][6] = self.board[4][7] = State.opPaper
 		self.board[2][4] = self.board[3][5] = self.board[4][6] = State.opScissors
@@ -76,8 +83,7 @@ class Game:
 		return False
 	
 	def play_move(self, src, dst):
-		'''plays move, returns a number if success, otherwise an error msg
-		number will be 0 if game continues and 1/-1 if either players win
+		'''plays move, returns None if success, otherwise an error msg
 		'''
 
 		# convert to tuple so that you can do src==dst
@@ -86,36 +92,48 @@ class Game:
 
 		# check move distance
 		if abs(src[0]-dst[0]) > 1 or abs(src[0]-dst[0]) > 1 or src == dst:
-			return f"{PLAYER[self.cur_player]} CHEATED: did not move to neighbouring cell  >:("
+			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: did not move to a neighbouring cell  >:("
 
 		srcstate = self.board[src[0]][src[1]]
 		dststate = self.board[dst[0]][dst[1]]
 
 		# check empty cell interaction
 		if srcstate == State.empty:
-			return f"{PLAYER[self.cur_player]} CHEATED: interacted with an empty cell  >:("
+			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with an empty cell  >:("
 
 		# check opponent piece interaction
 		if self.cur_player == 1:
 			if not 1 <= srcstate <= 3:
-				return f"{PLAYER[self.cur_player]} CHEATED: interacted with opponent's piece  >:("
+				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:("
 		elif self.cur_player == -1:
 			if not 4 <= srcstate <= 6:
-				return f"{PLAYER[self.cur_player]} CHEATED: interacted with opponent's piece  >:("
+				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:("
 
 		if not self.can_move(srcstate, dststate):
-			return f"{PLAYER[self.cur_player]} CHEATED: cant move there bruh >:("
+			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: cant move there bruh >:("
 		
 		self.board[dst[0]][dst[1]] = srcstate
 		self.board[src[0]][src[1]] = State.empty
 
 		if 1 <= self.board[0][8] <= 3:
-			return 1
+			self.winner = 1
 		if 4 <= self.board[8][0] <= 6:
-			return -1
+			self.winner = -1
 
 		self.cur_player *= -1 # flip current player
 		return 0
 
+	def run_game(self, bluef, redf):
+		self.game_reset()
+		self.print_board()
+		while not self.winner:
+			if self.cur_player == 1:
+				result = self.play_move(*bluef())
+			else:
+				result = self.play_move(*redf())
 
-def run_game()
+			if result is not None:
+				print(result)
+				return
+
+			self.print_board()
