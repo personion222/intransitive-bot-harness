@@ -4,10 +4,9 @@ from time import sleep
 
 game = Game()
 game.print_board()
-moves = game.get_moves()
 state = True
 
-while moves and state:
+while True:
 	piece = choice(tuple(moves.keys()))
 	state = game.play_move(piece, choice(moves[piece]))
 	moves = game.get_moves()
