@@ -1,6 +1,6 @@
 """
-20iq example bot
-probably just moves towards the goal and takes when it can ig
+example bot: 2iq.py
+strategy: moves towards the goal as much as possible
 """
 
 

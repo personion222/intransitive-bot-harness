@@ -54,18 +54,26 @@ class Game:
 	def game_reset(self):
 		self.board_reset(self.board)
 		self.cur_player = 1 # use 1 as blue and -1 as red
-		self.winner = 0
+
+		self.winner = 0 # 1 if blue wins, -1 if red wins, 67 if it is a draw
+		self.win_reason = "no winners yet"
+
+		self.blue_pieces = self.red_pieces = 10
+
+		self.boring = 0 # moves elapsed without any takes
 
 	def print_board(self):
 		'''prints gamestate'''
-		if self.winner:
-			print(f"{PLAYER[self.winner]} wins!")
-		else:
+		if not self.winner:
 			print(f"{PLAYER[self.cur_player]} to move!")
+
 		for ridx, r in enumerate(self.board):
 			print(f"\033[32m{ridx}\033[0m", end=' ')
 			print(' '.join((PRINTKEY[square] for square in r)))
 		print("\033[32m  " + ' '.join([str(i) for i in range(9)]) + "\033[0m")
+
+		if self.winner:
+			print(self.win_reason)
 
 	@staticmethod
 	def can_move(a, b):
@@ -85,7 +93,7 @@ class Game:
 			return True
 		return False
 	
-	def play_move(self, src, dst):
+	def play_move(self, src, dst, repetition):
 		'''plays move, returns None if success, otherwise an error msg
 		'''
 
@@ -114,19 +122,39 @@ class Game:
 
 		if not self.can_move(srcstate, dststate):
 			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: cant move there bruh"
-		
+
+		replaced = self.board[dst[0]][dst[1]]
+		self.boring += 0.5 # technically half a move lol
+		if 1 <= replaced.value <= 3:
+			self.blue_pieces -= 1
+			self.boring = 0
+		if 4 <= replaced.value <= 6:
+			self.red_pieces -= 1
+			self.boring = 0
+
 		self.board[dst[0]][dst[1]] = srcstate
 		self.board[src[0]][src[1]] = State.empty
 
 		if 1 <= self.board[0][8].value <= 3:
 			self.winner = 1
+			self.win_reason = f"{PLAYER[self.winner]} WINS by reaching the other side of the board."
 		if 4 <= self.board[8][0].value <= 6:
 			self.winner = -1
+			self.win_reason = f"{PLAYER[self.winner]} WINS by reaching the other side of the board."
+		if self.red_pieces == 0:
+			self.winner = 1
+			self.win_reason = f"{PLAYER[self.winner]} WINS by capturing all red pieces."
+		if self.blue_pieces == 0:
+			self.winner = -1
+			self.win_reason = f"{PLAYER[self.winner]} WINS by capturing all blue pieces."
+		if self.boring >= repetition:
+			self.winner = 67
+			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {repetition} moves"
 
 		self.cur_player *= -1 # flip current player
 		return None
 
-	def run_game(self, bluebot, redbot, delay):
+	def run_game(self, bluebot, redbot, delay, repetition):
 		# function signature checks
 		if not hasattr(bluebot, "make_move"):
 			print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function does not exist")
@@ -150,8 +178,8 @@ class Game:
 				src, dst = redbot.make_move([[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)]) # bitwise magic wololooo
 				src, dst = (8-src[0], 8-src[1]), (8-dst[0], 8-dst[1])
 
-			print(f"{PLAYER[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}). (row column)")
-			result = self.play_move(src, dst)
+			print(f"{PLAYER[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}).")
+			result = self.play_move(src, dst, repetition)
 
 			if result is not None:
 				print(result)
