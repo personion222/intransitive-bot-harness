@@ -5,7 +5,20 @@ DIRECTIONS = (
 	(0, -1), (0, 1),
 	(1, -1), (1, 0), (1, 1)
 )
-
+PRINTKEY = {
+	0: '.',
+	1: 'r',
+	2: 'p',
+	3: 's',
+	4: 'R',
+	5: 'P',
+	6: 'S'
+}
+PLAYERCOL = {
+	1: 'Blue',
+	-1: 'Red',
+	0: 'N/A'
+}
 
 class Game:
 	def __init__(self):
@@ -20,28 +33,19 @@ class Game:
 			[0, 0, 0, 4, 5, 0, 0, 0, 0],
 			[0 for _ in range(9)]
 		]
-		self.printkey = {
-			0: '.',
-			1: 'r',
-			2: 'p',
-			3: 's',
-			4: 'R',
-			5: 'P',
-			6: 'S'
-		}
-		self.player_is_blue = True
-		self.blue_wins = False
-		self.red_wins = False
+
+		self.cur_player = 1 # use 1 as blue and -1 as red
+		self.winner = 0
 
 	def print_board(self):
 		'''prints gamestate'''
-		if self.blue_wins or self.red_wins:
-			print(f"\n{'blue' if self.blue_wins else 'red'} wins!")
+		if self.winner:
+			print(f"{PLAYERCOL[self.winner]} wins!")
 		else:
-			print(f"\n{'blue' if self.player_is_blue else 'red'} to move!")
+			print(f"\n{PLAYERCOL[self.cur_player]} to move!")
 		for ridx, r in enumerate(self.board):
 			print(9 - ridx, end=' ')
-			print(' '.join((self.printkey[square] for square in r)))
+			print(' '.join((PRINTKEY[square] for square in r)))
 		print("  " + ' '.join(list(string.ascii_uppercase[:9])))
 
 	def surrounding_tiles(self, r, c):
@@ -60,17 +64,17 @@ class Game:
 		for ridx, r in enumerate(self.board):
 			for cidx, p in enumerate(r):
 				piece_moves = []
-				if p == (4 if self.player_is_blue else 1):
+				if p == (4 if self.cur_player == 1 else 1):
 					for tile_r, tile_c in self.surrounding_tiles(ridx, cidx):
-						if self.board[tile_r][tile_c] in {0, (3 if self.player_is_blue else 6)}:
+						if self.board[tile_r][tile_c] in {0, (3 if self.cur_player == 1 else 6)}:
 							piece_moves.append((tile_r, tile_c))
-				if p == (5 if self.player_is_blue else 2):
+				if p == (5 if self.cur_player == 1 else 2):
 					for tile_r, tile_c in self.surrounding_tiles(ridx, cidx):
-						if self.board[tile_r][tile_c] in {0, (1 if self.player_is_blue else 4)}:
+						if self.board[tile_r][tile_c] in {0, (1 if self.cur_player == 1 else 4)}:
 							piece_moves.append((tile_r, tile_c))
-				if p == (6 if self.player_is_blue else 3):
+				if p == (6 if self.cur_player == 1 else 3):
 					for tile_r, tile_c in self.surrounding_tiles(ridx, cidx):
-						if self.board[tile_r][tile_c] in {0, (2 if self.player_is_blue else 5)}:
+						if self.board[tile_r][tile_c] in {0, (2 if self.cur_player == 1 else 5)}:
 							piece_moves.append((tile_r, tile_c))
 				# print(piece_moves)
 				if piece_moves: moves[(ridx, cidx)] = piece_moves
@@ -78,22 +82,24 @@ class Game:
 		return moves
 
 	def play_move(self, src, dst):
-		'''plays move, returns tuple (success, blue_win, red_win)'''
+		'''plays move, returns tuple (success, winner id)''' # i dont think winner id is needed? idk
 		moves = self.get_moves()
 		if src in moves:
 			if dst not in moves[src]:
-				return False, self.blue_wins, self.red_wins
+				return False, self.winner
 
-		if self.red_wins or self.blue_wins:
+		if self.winner:
 			return False
 
 		piece = self.board[src[0]][src[1]]
 		self.board[dst[0]][dst[1]] = piece
 		self.board[src[0]][src[1]] = 0
 
-		self.blue_wins = self.player_is_blue and dst[0] == 0 and dst[1] == 8
-		self.red_wins = not self.player_is_blue and dst[0] == 8 and dst[1] == 0
+		if self.cur_player == 1 and (dst[0], dst[1]) == (0, 8):
+			self.winner = 1
+		if self.cur_player == -1 and (dst[0], dst[1]) == (8, 0):
+			self.winner = -1
 
-		self.player_is_blue = not self.player_is_blue
+		self.cur_player *= -1 # flip current player
 
-		return True, self.blue_wins, self.red_wins
+		return True, self.winner
