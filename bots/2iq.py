@@ -27,8 +27,8 @@ def surrounding_tiles(row, col):
 def get_moves(board):
     '''returns all valid moves ((piece_row, piece_column), (new_row, new_column)) in a list'''
     moves = []
-    for piece_row in range(8):
-        for piece_col in range(8):
+    for piece_row in range(9):
+        for piece_col in range(9):
             for new_row, new_col in surrounding_tiles(piece_row, piece_col):
                 piece = board[piece_row][piece_col]
                 dest = board[new_row][new_col]
@@ -38,11 +38,11 @@ def get_moves(board):
 
                 if dest == State.empty:
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
-                if piece == State.myScissors and dest == State.opPaper:
+                elif piece == State.myScissors and dest == State.opPaper:
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
-                if piece == State.myRock and dest == State.opScissors:
+                elif piece == State.myRock and dest == State.opScissors:
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
-                if piece == State.myPaper and dest == State.opRock:
+                elif piece == State.myPaper and dest == State.opRock:
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
             # print(piece_moves)]
 
