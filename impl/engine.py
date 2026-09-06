@@ -1,4 +1,4 @@
-import time
+import time, traceback
 from resources import *
 
 
@@ -30,6 +30,7 @@ OPPOSITE = {
     State.opPaper: State.myPaper,
     State.empty: State.empty
 }
+LOGCUTOFF = 100
 
 
 class Game:
@@ -110,18 +111,18 @@ class Game:
 
 		# check empty cell interaction
 		if srcstate == State.empty:
-			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with an empty cell"
+			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with an empty cell \033[0m"
 
 		# check opponent piece interaction
 		if self.cur_player == 1:
 			if not 1 <= srcstate.value <= 3:
-				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:("
+				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:( \033[0m"
 		elif self.cur_player == -1:
 			if not 4 <= srcstate.value <= 6:
-				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:("
+				return f"{PLAYER[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:( \033[0m"
 
 		if not self.can_move(srcstate, dststate):
-			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: cant move there bruh"
+			return f"{PLAYER[self.cur_player]}\033[33m CHEATED: cant move there bruh \033[0m"
 
 		replaced = self.board[dst[0]][dst[1]]
 		self.boring += 0.5 # technically half a move lol
@@ -137,19 +138,19 @@ class Game:
 
 		if 1 <= self.board[0][8].value <= 3:
 			self.winner = 1
-			self.win_reason = f"{PLAYER[self.winner]} WINS by reaching the other side of the board."
+			self.win_reason = f"{PLAYER[self.winner]}\033[32m WINS by reaching the other side of the board. \033[0m"
 		if 4 <= self.board[8][0].value <= 6:
 			self.winner = -1
-			self.win_reason = f"{PLAYER[self.winner]} WINS by reaching the other side of the board."
+			self.win_reason = f"{PLAYER[self.winner]}\033[32m WINS by reaching the other side of the board. \033[0m"
 		if self.red_pieces == 0:
 			self.winner = 1
-			self.win_reason = f"{PLAYER[self.winner]} WINS by capturing all red pieces."
+			self.win_reason = f"{PLAYER[self.winner]}\033[32m WINS by capturing all red pieces. \033[0m"
 		if self.blue_pieces == 0:
 			self.winner = -1
-			self.win_reason = f"{PLAYER[self.winner]} WINS by capturing all blue pieces."
+			self.win_reason = f"{PLAYER[self.winner]}\033[32m WINS by capturing all blue pieces. \033[0m"
 		if self.boring >= repetition:
 			self.winner = 0
-			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {repetition} moves"
+			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {repetition} moves \033[0m"
 
 		self.cur_player *= -1 # flip current player
 		return None
@@ -157,10 +158,10 @@ class Game:
 	def run_game(self, bluebot, redbot, delay, repetition):
 		# function signature checks
 		if not hasattr(bluebot, "make_move"):
-			print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function does not exist")
+			print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
 			return
 		if not hasattr(redbot, "make_move"):
-			print(f"{PLAYER[-1]}\033[33m PROGRAM ERROR: make_move function does not exist")
+			print(f"{PLAYER[-1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
 			return
 		
 		self.game_reset()
@@ -172,11 +173,39 @@ class Game:
 			input()
 
 		while self.winner is None:
+
 			if self.cur_player == 1:
-				src, dst = bluebot.make_move([[self.board[i][j] for j in range(9)] for i in range(9)])
+				func = bluebot.make_move
+				board = [[self.board[i][j] for j in range(9)] for i in range(9)]
 			else:
-				src, dst = redbot.make_move([[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)]) # bitwise magic wololooo
-				src, dst = (8-src[0], 8-src[1]), (8-dst[0], 8-dst[1])
+				func = redbot.make_move
+				board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
+
+			try:
+				out = func(board)
+			except BaseException as e:
+				print(f"{PLAYER[self.cur_player]}\033[33m PROGRAM ERROR\n")
+				traceback.print_exc()
+				print("\033[0m", end = '')
+				return
+
+			if not isinstance(out, (tuple, list)) or len(out) != 2:
+				print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+				return
+			src, dst = out
+			if not isinstance(src, (tuple, list)) or len(src) != 2:
+				print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+				return
+			if not isinstance(dst, (tuple, list)) or len(dst) != 2:
+				print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+				return
+			if not (isinstance(dst[0], int) and isinstance(dst[1], int) and isinstance(src[0], int) and isinstance(src[1], int) and 0<=dst[0]<9 and 0<=dst[1]<9 and 0<=src[0]<9 and 0<=src[1]<9):
+				print(f"{PLAYER[1]}\033[33m PROGRAM ERROR: make_move function did not return valid coordinates.\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+				return
+
+			if self.cur_player == -1:
+				src = 8-src[0], 8-src[1]
+				dst = 8-dst[0], 8-dst[1]
 
 			print(f"{PLAYER[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}).")
 			result = self.play_move(src, dst, repetition)

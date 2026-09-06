@@ -10,7 +10,7 @@ import random
 
 DIRECTIONS = [ # all of the changes in (row, column) allowed for a single move
 	(-1, -1), (-1, 0), (-1, 1),
-	(0, -1), (0, 1),
+	(0, -1),          (0, 1),
 	(1, -1), (1, 0), (1, 1)
 ]
 
@@ -44,7 +44,6 @@ def get_moves(board):
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
                 elif piece == State.myPaper and dest == State.opRock:
                     moves.append(((piece_row, piece_col), (new_row, new_col)))
-            # print(piece_moves)]
 
     return moves
 
