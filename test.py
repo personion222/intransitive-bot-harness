@@ -1,7 +1,7 @@
 # -------- SETTINGS --------
 
-blue = "20iq"
-red = "2iq"
+blue = "20IQ"
+red = "2IQ"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
 delay = 1 # second(s)
@@ -14,10 +14,11 @@ repetition = 100
 
 from impl.engine import Game
 from resources import *
-import importlib
+import importlib, sys
 
-bluebot = importlib.import_module(f"bots.{blue}")
-redbot = importlib.import_module(f"bots.{red}")
+sys.path.append("bots")
+bluebot = importlib.import_module(blue)
+redbot = importlib.import_module(red)
 
 game = Game()
 game.run_game(bluebot, redbot, delay, repetition)
