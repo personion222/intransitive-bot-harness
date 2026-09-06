@@ -57,7 +57,7 @@ class Game:
 		}
 
 		self.winner = None # None if no winners yet, 1 if blue wins, -1 if red wins, 0 if it is a draw
-		self.win_reason = "no winners yet"
+		self.win_reason = "game did not end yet"
 
 		self.blue_pieces = self.red_pieces = 10
 
@@ -116,10 +116,10 @@ class Game:
 		# check opponent piece interaction
 		if self.cur_player == 1:
 			if not 1 <= srcstate.value <= 3:
-				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:( \033[0m"
+				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m"
 		elif self.cur_player == -1:
 			if not 4 <= srcstate.value <= 6:
-				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece  >:( \033[0m"
+				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m"
 
 		if not self.can_move(srcstate, dststate):
 			return f"{self.player[self.cur_player]}\033[33m CHEATED: cant move there bruh \033[0m"
@@ -193,7 +193,7 @@ class Game:
 				func = redbot.make_move
 				board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
 
-			if not self.check_stalemate(board):
+			if self.check_stalemate(board):
 				self.winner = -self.cur_player
 				print(f"{self.player[self.winner]}\033[32m WINS by stalemate. \033[0m")
 				if delay >= 0:
