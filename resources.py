@@ -1,6 +1,13 @@
 '''
-we will tell people writing bots to import this file for the cell state enum
-i feel like using enums makes usr experience a lil better (so people building bots wont have to translate the numbers)
+Import this file before coding your bot.
+
+Example usage:
+
+if board[row][column] == State.myScissors:
+    can_take_rock = True
+else:
+    can_take_rock = False
+
 '''
 
 

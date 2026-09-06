@@ -4,7 +4,7 @@ from resources import *
 
 DIRECTIONS = (
 	(-1, -1), (-1, 0), (-1, 1),
-	(0, -1), (0, 1),
+	(0, -1),          (0, 1),
 	(1, -1), (1, 0), (1, 1)
 )
 PRINTKEY = {
@@ -155,6 +155,18 @@ class Game:
 		self.cur_player *= -1 # flip current player
 		return None
 
+	def check_stalemate(self, board):
+		for r in range(9):
+			for c in range(9):
+				if not 1 <= board[r][c].value <= 3: continue
+				for dr, dc in DIRECTIONS:
+					if not (0 <= r+dr < 9 and 0 <= c+dc < 9):
+						continue
+					if self.can_move(board[r][c], board[r+dr][c+dc]):
+						return False
+
+		return True
+
 	def run_game(self, bluebot, redbot, delay, repetition):
 		# function signature checks
 		if not hasattr(bluebot, "make_move"):
@@ -180,6 +192,15 @@ class Game:
 			else:
 				func = redbot.make_move
 				board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
+
+			if not self.check_stalemate(board):
+				self.winner = -self.cur_player
+				print(f"{self.player[self.winner]}\033[32m WINS by stalemate. \033[0m")
+				if delay >= 0:
+					time.sleep(delay)
+				else:
+					input()
+				break
 
 			try:
 				out = func(board)
