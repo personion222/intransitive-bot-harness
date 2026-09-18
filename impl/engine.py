@@ -1,5 +1,7 @@
 import time, traceback
 from resources import *
+from impl.gui import *
+import multiprocessing as mp
 
 
 DIRECTIONS = (
@@ -167,7 +169,7 @@ class Game:
 
 		return True
 
-	def run_game(self, bluebot, redbot, delay, repetition):
+	def run_game(self, bluebot, redbot, delay, repetition, gui_enabled):
 		# function signature checks
 		if not hasattr(bluebot, "make_move"):
 			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
@@ -179,13 +181,17 @@ class Game:
 		self.game_reset(bluebot, redbot)
 		self.print_board()
 
+		if gui_enabled:
+			move_queue = mp.Queue()
+			game_thread = mp.Process(target=run_mainloop, args=(self.board, move_queue))
+			game_thread.start()
+
 		if delay >= 0:
 			time.sleep(delay)
 		else:
 			input()
 
 		while self.winner is None:
-
 			if self.cur_player == 1:
 				func = bluebot.make_move
 				board = [[self.board[i][j] for j in range(9)] for i in range(9)]
@@ -234,6 +240,9 @@ class Game:
 			if result is not None:
 				print(result)
 				return
+
+			if gui_enabled:
+				move_queue.put((src, dst))
 
 			self.print_board()
 

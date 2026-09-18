@@ -1,0 +1,125 @@
+import pygame
+from resources import *
+import multiprocessing as mp
+
+WIDTH = 1280
+HEIGHT = 720
+CORNER_OPACITY = 0.25
+RED_CORNER = (int(235 * CORNER_OPACITY), int(111 * CORNER_OPACITY), int(146 * CORNER_OPACITY))
+BLUE_CORNER = (int(156 * CORNER_OPACITY), int(207 * CORNER_OPACITY), int(216 * CORNER_OPACITY))
+
+BOARD_PADDING = 20
+BOARD_LEN = HEIGHT - 2 * BOARD_PADDING
+SQUARE_SIZE = BOARD_LEN // 9
+FPS = 60
+
+
+class GUIBoard:
+	def __init__(self, board):
+		self.board = board
+
+		pygame.init()
+		pygame.font.init()
+		self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+		pygame.display.set_caption("not transitive")
+		self.clock = pygame.time.Clock()
+
+		self.piece_font = pygame.font.SysFont("notoemoji", size=int(SQUARE_SIZE * 0.5))
+		self.pieces = []
+		for row_idx, row in enumerate(board):
+			for col_idx, square in enumerate(row):
+				if square != State.empty:
+					side = 1 if square in (State.myScissors, State.myRock, State.myPaper) else -1
+					self.pieces.append(GUIPiece(
+						self.piece_font, side, square, (row_idx, col_idx)
+					)) # relies on board being in blue player state at beginning of game...
+
+		self.running = True
+
+	def mainloop(self, move_queue):
+		while self.running:
+			self.clock.tick(FPS)
+			for event in pygame.event.get():
+				if event.type == pygame.QUIT:
+					self.running = False
+
+			while not move_queue.empty():
+				src, dst = move_queue.get_nowait()
+				self.play_move(src, dst)
+
+			self.screen.fill((25, 23, 36))
+			for y in range(9):
+				for x in range(9):
+					top_left = get_screen_pos((y, x))
+					if y == 0 and x == 8:
+						pygame.draw.rect(self.screen, RED_CORNER,
+							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
+						))
+					elif y == 8 and x == 0:
+						pygame.draw.rect(self.screen, BLUE_CORNER,
+							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
+						))
+					elif not (x + y) % 2:
+						pygame.draw.rect(self.screen, (31, 29, 46),
+							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
+						))
+
+			for piece in self.pieces:
+				piece.update(self.screen)
+
+			pygame.display.flip()
+
+	def play_move(self, src, dst):
+		take_idx = None
+
+		for piece_idx, piece in enumerate(self.pieces):
+			if piece.board_pos == dst:
+				take_idx = piece_idx
+			if piece.board_pos == src:
+				piece.move(dst)
+
+		if take_idx:
+			self.pieces.pop(take_idx)
+
+
+class GUIPiece:
+	def __init__(self, font, side, kind, board_pos):
+		self.side = side # 1 for blue, -1 for red
+		self.kind = kind # state
+
+		if self.side == 1:
+			self.colour = (156, 207, 216)
+		else:
+			self.colour = (235, 111, 146)
+
+		match self.kind:
+			case State.myScissors | State.opScissors:
+				self.texture = font.render('✂️', True, self.colour)
+			case State.myRock | State.opRock:
+				self.texture = font.render('🗿', True, self.colour)
+			case State.myPaper | State.opPaper:
+				self.texture = font.render('📄️', True, self.colour)
+
+		self.rect = self.texture.get_rect()
+
+		self.board_pos = board_pos
+		self.screen_pos = list(get_screen_pos(board_pos, True))
+		self.screen_pos_des = self.screen_pos
+		self.rect.center = self.screen_pos
+
+	def update(self, surface):
+		surface.blit(self.texture, self.rect)
+		self.screen_pos[0] += (self.screen_pos_des[0] - self.screen_pos[0]) * 0.25
+		self.screen_pos[1] += (self.screen_pos_des[1] - self.screen_pos[1]) * 0.25
+		self.rect.center = self.screen_pos
+
+	def move(self, dst):
+		self.board_pos = dst
+		self.screen_pos_des = list(get_screen_pos(self.board_pos, True))
+
+def get_screen_pos(board_pos, center=False):
+	return (BOARD_PADDING + SQUARE_SIZE * (board_pos[1] + 0.5 * center), BOARD_PADDING + SQUARE_SIZE * (board_pos[0] + 0.5 * center))
+
+def run_mainloop(board, move_queue):
+	game_gui = GUIBoard(board)
+	game_gui.mainloop(move_queue)
