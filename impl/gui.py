@@ -36,12 +36,16 @@ class GUIBoard:
 
 		self.running = True
 
-	def mainloop(self, move_queue):
+	def mainloop(self, move_queue, hang):
 		while self.running:
 			self.clock.tick(FPS)
 			for event in pygame.event.get():
 				if event.type == pygame.QUIT:
 					self.running = False
+				if event.type == pygame.KEYUP:
+					if event.key == pygame.K_RETURN:
+						hang.value = False
+						print("uwyu")
 
 			while not move_queue.empty():
 				src, dst = move_queue.get_nowait()
@@ -120,6 +124,9 @@ class GUIPiece:
 def get_screen_pos(board_pos, center=False):
 	return (BOARD_PADDING + SQUARE_SIZE * (board_pos[1] + 0.5 * center), BOARD_PADDING + SQUARE_SIZE * (board_pos[0] + 0.5 * center))
 
-def run_mainloop(board, move_queue):
+game_gui = None
+
+def run_mainloop(board, move_queue, hang):
+	global game_gui
 	game_gui = GUIBoard(board)
-	game_gui.mainloop(move_queue)
+	game_gui.mainloop(move_queue, hang)

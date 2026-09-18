@@ -1,6 +1,6 @@
 import time, traceback
 from resources import *
-from impl.gui import *
+from impl.gui import run_mainloop
 import multiprocessing as mp
 
 
@@ -30,11 +30,23 @@ OPPOSITE = {
 LOGCUTOFF = 100
 
 
+class Settings:
+	def __init__(self, bluebot, redbot, delay, repetition, gui_enabled, gui_insta_start):
+		self.bluebot = bluebot
+		self.redbot = redbot
+		self.delay = delay
+		self.repetition = repetition
+		self.gui_enabled = gui_enabled
+		self.gui_insta_start = gui_insta_start
+
+
 class Game:
 	def __init__(self):
 		# in board, blue player is stored as myPaper/myRock/myScissors
 		self.board = [[State.empty] * 9 for _ in range(9)]
 		self.game_reset(Game, Game) # placeholder objects for bot names
+
+		self.hang = None
 
 	@staticmethod
 	def board_reset(board):
@@ -96,7 +108,7 @@ class Game:
 			return True
 		return False
 	
-	def play_move(self, src, dst, repetition):
+	def play_move(self, src, dst, settings):
 		'''plays move, returns None if success, otherwise an error msg
 		'''
 
@@ -150,9 +162,9 @@ class Game:
 		if self.blue_pieces == 0:
 			self.winner = -1
 			self.win_reason = f"{self.player[self.winner]}\033[32m WINS by capturing all blue pieces. \033[0m"
-		if self.boring >= repetition:
+		if self.boring >= settings.repetition:
 			self.winner = 0
-			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {repetition} moves \033[0m"
+			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {settings.repetition} moves \033[0m"
 
 		self.cur_player *= -1 # flip current player
 		return None
@@ -169,43 +181,48 @@ class Game:
 
 		return True
 
-	def run_game(self, bluebot, redbot, delay, repetition, gui_enabled):
+	def wait_confirm(self, settings, forced = False):
+		if settings.delay < 0 or forced:
+			if settings.gui_enabled:
+				self.hang.value = True
+				while self.hang.value: pass
+			else:
+				input()
+		else:
+			time.sleep(settings.delay)
+
+	def run_game(self, settings):
 		# function signature checks
-		if not hasattr(bluebot, "make_move"):
+		if not hasattr(settings.bluebot, "make_move"):
 			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
 			return
-		if not hasattr(redbot, "make_move"):
+		if not hasattr(settings.redbot, "make_move"):
 			print(f"{self.player[-1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
 			return
 		
-		self.game_reset(bluebot, redbot)
+		self.game_reset(settings.bluebot, settings.redbot)
 		self.print_board()
 
-		if gui_enabled:
+		if settings.gui_enabled:
+			self.hang = mp.Manager().Value('b', False)
 			move_queue = mp.Queue()
-			game_thread = mp.Process(target=run_mainloop, args=(self.board, move_queue))
+			game_thread = mp.Process(target=run_mainloop, args=(self.board, move_queue, self.hang))
 			game_thread.start()
 
-		if delay >= 0:
-			time.sleep(delay)
-		else:
-			input()
+		self.wait_confirm(settings, True)
 
 		while self.winner is None:
 			if self.cur_player == 1:
-				func = bluebot.make_move
+				func = settings.bluebot.make_move
 				board = [[self.board[i][j] for j in range(9)] for i in range(9)]
 			else:
-				func = redbot.make_move
+				func = settings.redbot.make_move
 				board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
 
 			if self.check_stalemate(board):
 				self.winner = -self.cur_player
 				print(f"{self.player[self.winner]}\033[32m WINS by stalemate. \033[0m")
-				if delay >= 0:
-					time.sleep(delay)
-				else:
-					input()
+				self.wait_confirm(settings, True)
 				break
 
 			try:
@@ -235,18 +252,14 @@ class Game:
 				dst = 8-dst[0], 8-dst[1]
 
 			print(f"{self.player[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}).")
-			result = self.play_move(src, dst, repetition)
+			result = self.play_move(src, dst, settings)
 
 			if result is not None:
 				print(result)
 				return
 
-			if gui_enabled:
+			if settings.gui_enabled:
 				move_queue.put((src, dst))
 
 			self.print_board()
-
-			if delay >= 0:
-				time.sleep(delay)
-			else:
-				input()
+			self.wait_confirm(settings, self.winner is not None)
