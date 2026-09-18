@@ -1,7 +1,7 @@
 # -------- SETTINGS --------
 
-BLUE = "2IQ"
-RED = "2IQ"
+BLUE = "2iq"
+RED = "2iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
 DELAY = 0.01 # second(s)
@@ -11,7 +11,9 @@ REPETITION = 100
 
 # GUI or TUI only for gamestate visualization
 GUI = True
-GUI_INSTA_START = False
+GUI_INSTA_START = False #idk if we need this but oh well
+
+# also hang doesnt rlly work perfectly rightn ow ill fix it
 
 # --------------------------
 

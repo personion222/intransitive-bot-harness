@@ -1,5 +1,5 @@
 """
-example bot: 2IQ
+example bot: 2iq
 strategy: makes random moves
 """
 

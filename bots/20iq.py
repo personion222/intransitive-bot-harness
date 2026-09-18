@@ -1,5 +1,5 @@
 """
-example bot: 20IQ
+example bot: 20iq
 strategy: moves towards the goal as much as possible
 """
 
