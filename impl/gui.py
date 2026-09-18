@@ -24,7 +24,7 @@ class GUIBoard:
 		pygame.display.set_caption("not transitive")
 		self.clock = pygame.time.Clock()
 
-		self.piece_font = pygame.font.SysFont("notoemoji", size=int(SQUARE_SIZE * 0.5))
+		self.piece_font = pygame.font.Font("impl/assets/noto.ttf", size=int(SQUARE_SIZE * 0.5))
 		self.pieces = []
 		for row_idx, row in enumerate(board):
 			for col_idx, square in enumerate(row):
