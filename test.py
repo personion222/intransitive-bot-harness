@@ -1,7 +1,7 @@
 # -------- SETTINGS --------
 
-BLUE = "20iq"
-RED = "2iq"
+BLUE = "2iq"
+RED = "20iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
 DELAY = -1 # second(s)
@@ -29,4 +29,4 @@ redbot = importlib.import_module(RED)
 
 if __name__ == "__main__":
 	game = Game()
-	game.run_game(Settings(bluebot, redbot, DELAY, REPETITION, GUI, GUI_INSTA_START))
+	game.run_game(Settings(bluebot, redbot, BLUE, RED, DELAY, REPETITION, GUI, GUI_INSTA_START))

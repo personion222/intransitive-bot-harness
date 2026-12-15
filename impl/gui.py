@@ -10,6 +10,7 @@ BG = (25, 23, 26)
 RED = (235, 111, 146)
 BLUE = (156, 207, 216)
 GREY = (31, 28, 46)
+WHITE = (224, 222, 244)
 RED_CORNER = (
 	int(RED[0] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
 	int(RED[1] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
@@ -24,14 +25,17 @@ BLUE_CORNER = (
 BOARD_PADDING = 20
 BOARD_LEN = HEIGHT - 2 * BOARD_PADDING
 SQUARE_SIZE = BOARD_LEN // 9
-UI_FONT_SIZE = 24
+UI_FONT_SIZE = 32
 UI_FONT_GAP = 8
+MOVE_LOG = 14
 FPS = 60
 
 
 class GUIBoard:
-	def __init__(self, board):
+	def __init__(self, board, bluename, redname):
 		self.board = board
+		self.bluename = bluename
+		self.redname = redname
 
 		pygame.init()
 		pygame.font.init()
@@ -39,7 +43,7 @@ class GUIBoard:
 		pygame.display.set_caption("not transitive")
 		self.clock = pygame.time.Clock()
 
-		self.ui_font = pygame.font.Font("impl/assets/noto.ttf", size=UI_FONT_SIZE)
+		self.ui_font = pygame.font.Font("impl/assets/susemono.ttf", size=UI_FONT_SIZE)
 		self.piece_font = pygame.font.Font("impl/assets/noto.ttf", size=int(SQUARE_SIZE * 0.5))
 		self.pieces = []
 		for row_idx, row in enumerate(board):
@@ -50,8 +54,11 @@ class GUIBoard:
 						self.piece_font, side, square, (row_idx, col_idx)
 					)) # relies on board being in blue player state at beginning of game...
 
-		self.move_txts = []
+		self.blue_surf = self.ui_font.render(bluename, True, BLUE)
+		self.red_surf = self.ui_font.render(redname, True, RED)
+		self.move_surfs = []
 
+		self.win_text_added = False
 		self.running = True
 
 	def mainloop(self, move_queue, hang):
@@ -85,6 +92,15 @@ class GUIBoard:
 							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
 						))
 
+			if len(self.move_surfs) > MOVE_LOG:
+				self.move_surfs.pop(0)
+
+			for move_idx, move_surf in enumerate(reversed(self.move_surfs)):
+				self.screen.blit(move_surf, (HEIGHT, HEIGHT - (move_idx + 2) * (UI_FONT_SIZE + UI_FONT_GAP)))
+
+			self.screen.blit(self.blue_surf, (HEIGHT, BOARD_PADDING))
+			self.screen.blit(self.red_surf, (WIDTH - self.red_surf.get_width() - BOARD_PADDING, BOARD_PADDING))
+
 			for piece in self.pieces:
 				piece.update(self.screen)
 
@@ -96,16 +112,21 @@ class GUIBoard:
 
 	def play_move(self, src, dst):
 		take_idx = None
+		take_txt = ""
 
 		for piece_idx, piece in enumerate(self.pieces):
 			if piece.board_pos == dst:
 				take_idx = piece_idx
-				move_txt =
+				take_txt = ", takes " + piece.piece_type
 			if piece.board_pos == src:
 				piece.move(dst)
+				move_txt = piece.piece_type + " to " + f"{dst[0]}, {dst[1]}"
+				move_colour = piece.colour
 
 		if take_idx:
 			self.pieces.pop(take_idx)
+
+		self.move_surfs.append(self.ui_font.render(move_txt + take_txt, True, move_colour))
 
 
 class GUIPiece:
@@ -121,10 +142,13 @@ class GUIPiece:
 		match self.kind:
 			case State.myScissors | State.opScissors:
 				self.texture = font.render('✂️', True, self.colour)
+				self.piece_type = "SCISSORS"
 			case State.myRock | State.opRock:
 				self.texture = font.render('🗿', True, self.colour)
+				self.piece_type = "PAPER"
 			case State.myPaper | State.opPaper:
 				self.texture = font.render('📄️', True, self.colour)
+				self.piece_type = "ROCK"
 
 		self.rect = self.texture.get_rect()
 
@@ -148,7 +172,7 @@ def get_screen_pos(board_pos, center=False):
 
 game_gui = None
 
-def run_mainloop(board, move_queue, hang):
+def run_mainloop(board, bluename, redname, move_queue, hang):
 	global game_gui
-	game_gui = GUIBoard(board)
+	game_gui = GUIBoard(board, bluename, redname)
 	game_gui.mainloop(move_queue, hang)

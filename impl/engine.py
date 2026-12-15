@@ -31,9 +31,11 @@ LOGCUTOFF = 100
 
 
 class Settings:
-	def __init__(self, bluebot, redbot, delay, repetition, gui_enabled, gui_insta_start):
+	def __init__(self, bluebot, redbot, bluename, redname, delay, repetition, gui_enabled, gui_insta_start):
 		self.bluebot = bluebot
 		self.redbot = redbot
+		self.bluename = bluename
+		self.redname = redname
 		self.delay = delay
 		self.repetition = repetition
 		self.gui_enabled = gui_enabled
@@ -206,7 +208,7 @@ class Game:
 		if settings.gui_enabled:
 			self.hang = mp.Manager().Value('b', False)
 			move_queue = mp.Queue()
-			game_thread = mp.Process(target=run_mainloop, args=(self.board, move_queue, self.hang))
+			game_thread = mp.Process(target=run_mainloop, args=(self.board, settings.bluename, settings.redname, move_queue, self.hang))
 			game_thread.start()
 
 		self.wait_confirm(settings, False)
