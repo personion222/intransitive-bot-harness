@@ -6,8 +6,8 @@ import multiprocessing as mp
 
 DIRECTIONS = (
 	(-1, -1), (-1, 0), (-1, 1),
-	(0, -1),          (0, 1),
-	(1, -1), (1, 0), (1, 1)
+	(0, -1),           (0, 1),
+	(1, -1),  (1, 0),  (1, 1)
 )
 PRINTKEY = {
 	State.empty: '\033[0m.',
@@ -209,7 +209,7 @@ class Game:
 			game_thread = mp.Process(target=run_mainloop, args=(self.board, move_queue, self.hang))
 			game_thread.start()
 
-		self.wait_confirm(settings, True)
+		self.wait_confirm(settings, False)
 
 		while self.winner is None:
 			if self.cur_player == 1:

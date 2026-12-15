@@ -1,16 +1,31 @@
 import pygame
 from resources import *
-import multiprocessing as mp
+import os
+import signal
 
 WIDTH = 1280
 HEIGHT = 720
 CORNER_OPACITY = 0.25
-RED_CORNER = (int(235 * CORNER_OPACITY), int(111 * CORNER_OPACITY), int(146 * CORNER_OPACITY))
-BLUE_CORNER = (int(156 * CORNER_OPACITY), int(207 * CORNER_OPACITY), int(216 * CORNER_OPACITY))
+BG = (25, 23, 26)
+RED = (235, 111, 146)
+BLUE = (156, 207, 216)
+GREY = (31, 28, 46)
+RED_CORNER = (
+	int(RED[0] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
+	int(RED[1] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
+	int(RED[2] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY))
+)
+BLUE_CORNER = (
+	int(BLUE[0] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
+	int(BLUE[1] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
+	int(BLUE[2] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY))
+)
 
 BOARD_PADDING = 20
 BOARD_LEN = HEIGHT - 2 * BOARD_PADDING
 SQUARE_SIZE = BOARD_LEN // 9
+UI_FONT_SIZE = 24
+UI_FONT_GAP = 8
 FPS = 60
 
 
@@ -24,6 +39,7 @@ class GUIBoard:
 		pygame.display.set_caption("not transitive")
 		self.clock = pygame.time.Clock()
 
+		self.ui_font = pygame.font.Font("impl/assets/noto.ttf", size=UI_FONT_SIZE)
 		self.piece_font = pygame.font.Font("impl/assets/noto.ttf", size=int(SQUARE_SIZE * 0.5))
 		self.pieces = []
 		for row_idx, row in enumerate(board):
@@ -33,6 +49,8 @@ class GUIBoard:
 					self.pieces.append(GUIPiece(
 						self.piece_font, side, square, (row_idx, col_idx)
 					)) # relies on board being in blue player state at beginning of game...
+
+		self.move_txts = []
 
 		self.running = True
 
@@ -45,13 +63,12 @@ class GUIBoard:
 				if event.type == pygame.KEYUP:
 					if event.key == pygame.K_RETURN:
 						hang.value = False
-						print("uwyu")
 
 			while not move_queue.empty():
 				src, dst = move_queue.get_nowait()
 				self.play_move(src, dst)
 
-			self.screen.fill((25, 23, 36))
+			self.screen.fill(BG)
 			for y in range(9):
 				for x in range(9):
 					top_left = get_screen_pos((y, x))
@@ -64,7 +81,7 @@ class GUIBoard:
 							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
 						))
 					elif not (x + y) % 2:
-						pygame.draw.rect(self.screen, (31, 29, 46),
+						pygame.draw.rect(self.screen, GREY,
 							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
 						))
 
@@ -73,12 +90,17 @@ class GUIBoard:
 
 			pygame.display.flip()
 
+		parent_pid = os.getppid()
+		if parent_pid > 1:
+			os.kill(parent_pid, signal.SIGTERM)
+
 	def play_move(self, src, dst):
 		take_idx = None
 
 		for piece_idx, piece in enumerate(self.pieces):
 			if piece.board_pos == dst:
 				take_idx = piece_idx
+				move_txt =
 			if piece.board_pos == src:
 				piece.move(dst)
 
@@ -92,9 +114,9 @@ class GUIPiece:
 		self.kind = kind # state
 
 		if self.side == 1:
-			self.colour = (156, 207, 216)
+			self.colour = BLUE
 		else:
-			self.colour = (235, 111, 146)
+			self.colour = RED
 
 		match self.kind:
 			case State.myScissors | State.opScissors:
