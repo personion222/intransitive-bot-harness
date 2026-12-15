@@ -256,7 +256,7 @@ class Game:
 				src = 8-src[0], 8-src[1]
 				dst = 8-dst[0], 8-dst[1]
 
-			print(f"{self.player[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}).")
+			print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
 			result = self.play_move(src, dst, settings)
 
 			if result is not None:

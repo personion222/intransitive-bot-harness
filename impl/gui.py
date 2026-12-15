@@ -99,7 +99,7 @@ class GUIBoard:
 						))
 					self.screen.blit(
 						self.caption_font.render(
-							f"{x}, {8 - y}", True, MUTED
+							f"{x}, {y}", True, MUTED
 						), (top_left[0] + 2, top_left[1] + 2)
 					)
 
@@ -131,7 +131,7 @@ class GUIBoard:
 				take_txt = ", takes " + piece.piece_type
 			if piece.board_pos == src:
 				piece.move(dst)
-				move_txt = piece.piece_type + " to " + f"{dst[0]}, {dst[1]}"
+				move_txt = piece.piece_type + " to " + f"{dst[1]}, {dst[0]}"
 				move_colour = piece.colour
 
 		if take_idx:
@@ -156,10 +156,10 @@ class GUIPiece:
 				self.piece_type = "scissors"
 			case State.myRock | State.opRock:
 				self.texture = font.render('🗿', True, self.colour)
-				self.piece_type = "paper"
+				self.piece_type = "rock"
 			case State.myPaper | State.opPaper:
 				self.texture = font.render('📄️', True, self.colour)
-				self.piece_type = "rock"
+				self.piece_type = "paper"
 
 		self.rect = self.texture.get_rect()
 
