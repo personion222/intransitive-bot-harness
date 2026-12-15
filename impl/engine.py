@@ -213,7 +213,10 @@ class Game:
 
 		self.wait_confirm(settings, False)
 
-		while self.winner is None:
+		while True:
+			if self.winner is not None:
+				break
+			print(self.cur_player)
 			if self.cur_player == 1:
 				func = settings.bluebot.make_move
 				board = [[self.board[i][j] for j in range(9)] for i in range(9)]

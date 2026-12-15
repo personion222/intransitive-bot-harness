@@ -10,6 +10,7 @@ BG = (25, 23, 26)
 RED = (235, 111, 146)
 BLUE = (156, 207, 216)
 GREY = (31, 28, 46)
+MUTED = (110, 106, 134)
 WHITE = (224, 222, 244)
 RED_CORNER = (
 	int(RED[0] * CORNER_OPACITY + BG[0] * (1 - CORNER_OPACITY)),
@@ -27,7 +28,8 @@ BOARD_LEN = HEIGHT - 2 * BOARD_PADDING
 SQUARE_SIZE = BOARD_LEN // 9
 UI_FONT_SIZE = 32
 UI_FONT_GAP = 8
-MOVE_LOG = 14
+CAPTION_FONT_SIZE = 12
+MOVE_LOG = 15
 FPS = 60
 
 
@@ -44,6 +46,7 @@ class GUIBoard:
 		self.clock = pygame.time.Clock()
 
 		self.ui_font = pygame.font.Font("impl/assets/susemono.ttf", size=UI_FONT_SIZE)
+		self.caption_font = pygame.font.Font("impl/assets/susemono.ttf", size=CAPTION_FONT_SIZE)
 		self.piece_font = pygame.font.Font("impl/assets/noto.ttf", size=int(SQUARE_SIZE * 0.5))
 		self.pieces = []
 		for row_idx, row in enumerate(board):
@@ -69,7 +72,10 @@ class GUIBoard:
 					self.running = False
 				if event.type == pygame.KEYUP:
 					if event.key == pygame.K_RETURN:
-						hang.value = False
+						try:
+							hang.value = False
+						except BrokenPipeError:
+							pass
 
 			while not move_queue.empty():
 				src, dst = move_queue.get_nowait()
@@ -91,6 +97,11 @@ class GUIBoard:
 						pygame.draw.rect(self.screen, GREY,
 							(top_left[0], top_left[1], SQUARE_SIZE, SQUARE_SIZE
 						))
+					self.screen.blit(
+						self.caption_font.render(
+							f"{x}, {8 - y}", True, MUTED
+						), (top_left[0] + 2, top_left[1] + 2)
+					)
 
 			if len(self.move_surfs) > MOVE_LOG:
 				self.move_surfs.pop(0)
@@ -142,13 +153,13 @@ class GUIPiece:
 		match self.kind:
 			case State.myScissors | State.opScissors:
 				self.texture = font.render('✂️', True, self.colour)
-				self.piece_type = "SCISSORS"
+				self.piece_type = "scissors"
 			case State.myRock | State.opRock:
 				self.texture = font.render('🗿', True, self.colour)
-				self.piece_type = "PAPER"
+				self.piece_type = "paper"
 			case State.myPaper | State.opPaper:
 				self.texture = font.render('📄️', True, self.colour)
-				self.piece_type = "ROCK"
+				self.piece_type = "rock"
 
 		self.rect = self.texture.get_rect()
 

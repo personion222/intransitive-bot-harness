@@ -1,7 +1,7 @@
 # -------- SETTINGS --------
 
 BLUE = "2iq"
-RED = "20iq"
+RED = "2iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
 DELAY = -1 # second(s)
