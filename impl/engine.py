@@ -119,7 +119,7 @@ class Game:
 		dst = tuple(dst)
 
 		# check move distance
-		if abs(src[0]-dst[0]) > 1 or abs(src[0]-dst[0]) > 1 or src == dst:
+		if abs(src[0]-dst[0]) > 1 or abs(src[1]-dst[1]) > 1 or src == dst:
 			return f"{self.player[self.cur_player]}\033[33m CHEATED: did not move to a neighbouring cell"
 
 		srcstate = self.board[src[0]][src[1]]
