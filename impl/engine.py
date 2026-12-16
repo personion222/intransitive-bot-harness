@@ -211,7 +211,7 @@ class Game:
 			game_thread = mp.Process(target=run_mainloop, args=(self.board, settings.bluename, settings.redname, move_queue, self.hang))
 			game_thread.start()
 
-		self.wait_confirm(settings, False)
+		self.wait_confirm(settings, not settings.gui_insta_start)
 
 		while True:
 			if self.winner is not None:

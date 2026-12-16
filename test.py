@@ -4,16 +4,14 @@ BLUE = "2iq"
 RED = "2iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
-DELAY = -1 # second(s)
+DELAY = 0.01 # second(s)
 
 # if no one takes any pieces in this many turns, then the game is a draw
 REPETITION = 100
 
 # GUI or TUI only for gamestate visualization
 GUI = True
-GUI_INSTA_START = False #idk if we need this but oh well
-
-# also hang doesnt rlly work perfectly rightn ow ill fix it
+GUI_INSTA_START = False # if set to True, you'll need to press "enter" to start
 
 # --------------------------
 
