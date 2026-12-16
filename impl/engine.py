@@ -1,6 +1,7 @@
 import time, traceback, random
 from resources import *
 from impl.gui import run_mainloop
+import impl.rand as rand
 import multiprocessing as mp
 
 
@@ -109,43 +110,100 @@ class Game:
 		if a == State.opPaper and b == State.myRock:
 			return True
 		return False
-	
-	def play_move(self, src, dst, settings):
-		'''plays move, returns None if success, otherwise an error msg
-		'''
+
+	def check_stalemate(self, board):
+		for r in range(9):
+			for c in range(9):
+				if not 1 <= board[r][c].value <= 3: continue
+				for dr, dc in DIRECTIONS:
+					if not (0 <= r+dr < 9 and 0 <= c+dc < 9):
+						continue
+					if self.can_move(board[r][c], board[r+dr][c+dc]):
+						return False
+
+		return True
+
+	def wait_confirm(self, settings, forced = False):
+		if settings.delay < 0 or forced:
+			if settings.gui_enabled:
+				self.hang.value = True
+				while self.hang.value: pass
+			else:
+				input()
+		else:
+			time.sleep(settings.delay)
+
+	def move_valid(self, settings, out):
+		'''checks if a move is valid'''
+
+		if not isinstance(out, (tuple, list)) or len(out) != 2:
+			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+			return False
+		src, dst = out
+		if not isinstance(src, (tuple, list)) or len(src) != 2:
+			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+			return False
+		if not isinstance(dst, (tuple, list)) or len(dst) != 2:
+			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+			return False
+		if not (isinstance(dst[0], int) and isinstance(dst[1], int) and isinstance(src[0], int) and isinstance(src[1], int) and 0<=dst[0]<9 and 0<=dst[1]<9 and 0<=src[0]<9 and 0<=src[1]<9):
+			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return valid coordinates.\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
+			return False
+
+		print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
 
 		# convert to tuple so that you can do src==dst
 		src = tuple(src)
 		dst = tuple(dst)
+		if self.cur_player == -1:
+			src = 8-src[0], 8-src[1]
+			dst = 8-dst[0], 8-dst[1]
 
 		# check move distance
 		if abs(src[0]-dst[0]) > 1 or abs(src[1]-dst[1]) > 1 or src == dst:
-			return f"{self.player[self.cur_player]}\033[33m CHEATED: did not move to a neighbouring cell"
+			print(f"{self.player[self.cur_player]}\033[33m CHEATED: did not move to a neighbouring cell")
+			return False
 
 		srcstate = self.board[src[0]][src[1]]
 		dststate = self.board[dst[0]][dst[1]]
 
 		# check empty cell interaction
 		if srcstate == State.empty:
-			return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with an empty cell \033[0m"
+			print(f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with an empty cell \033[0m")
+			return False
 
 		# check opponent piece interaction
 		if self.cur_player == 1:
 			if not 1 <= srcstate.value <= 3:
-				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m"
+				print(f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m")
+				return False
 		elif self.cur_player == -1:
 			if not 4 <= srcstate.value <= 6:
-				return f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m"
+				print(f"{self.player[self.cur_player]}\033[33m CHEATED: interacted with opponent's piece \033[0m")
+				return False
 
 		if not self.can_move(srcstate, dststate):
-			return f"{self.player[self.cur_player]}\033[33m CHEATED: cant move there bruh \033[0m"
+			print(f"{self.player[self.cur_player]}\033[33m CHEATED: cant move there bruh \033[0m")
+			return False
 
-		replaced = self.board[dst[0]][dst[1]]
+		return True
+
+	def apply_move(self, settings, out):
+		src, dst = out
+		if self.cur_player == -1:
+			src = 8-src[0], 8-src[1]
+			dst = 8-dst[0], 8-dst[1]
+		src = tuple(src)
+		dst = tuple(dst)
+
+		srcstate = self.board[src[0]][src[1]]
+		dststate = self.board[dst[0]][dst[1]]
+
 		self.boring += 0.5 # technically half a move lol
-		if 1 <= replaced.value <= 3:
+		if 1 <= dststate.value <= 3:
 			self.blue_pieces -= 1
 			self.boring = 0
-		if 4 <= replaced.value <= 6:
+		if 4 <= dststate.value <= 6:
 			self.red_pieces -= 1
 			self.boring = 0
 
@@ -169,29 +227,7 @@ class Game:
 			self.win_reason = f"\033[35mDRAW\033[0m by not taking any pieces in {settings.repetition} moves \033[0m"
 
 		self.cur_player *= -1 # flip current player
-		return None
-
-	def check_stalemate(self, board):
-		for r in range(9):
-			for c in range(9):
-				if not 1 <= board[r][c].value <= 3: continue
-				for dr, dc in DIRECTIONS:
-					if not (0 <= r+dr < 9 and 0 <= c+dc < 9):
-						continue
-					if self.can_move(board[r][c], board[r+dr][c+dc]):
-						return False
-
-		return True
-
-	def wait_confirm(self, settings, forced = False):
-		if settings.delay < 0 or forced:
-			if settings.gui_enabled:
-				self.hang.value = True
-				while self.hang.value: pass
-			else:
-				input()
-		else:
-			time.sleep(settings.delay)
+		return src, dst
 
 	def run_game(self, settings):
 		# function signature checks
@@ -233,43 +269,15 @@ class Game:
 
 			try:
 				out = func(board)
+				if self.move_valid(settings, out):
+					src, dst = self.apply_move(settings, out)
+				else:
+					src, dst = self.apply_move(settings, self.cheat_fallback(settings))
 			except BaseException as e:
 				print(f"{self.player[self.cur_player]}\033[33m PROGRAM ERROR\n")
 				traceback.print_exc()
 				print("\033[0m", end = '')
-				out = self.cheat_fallback(settings)
-
-			if not isinstance(out, (tuple, list)) or len(out) != 2:
-				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				out = self.cheat_fallback(settings)
-			src, dst = out
-			if not isinstance(src, (tuple, list)) or len(src) != 2:
-				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				out = self.cheat_fallback(settings)
-				src, dst = out
-			if not isinstance(dst, (tuple, list)) or len(dst) != 2:
-				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				out = self.cheat_fallback(settings)
-				src, dst = out
-			if not (isinstance(dst[0], int) and isinstance(dst[1], int) and isinstance(src[0], int) and isinstance(src[1], int) and 0<=dst[0]<9 and 0<=dst[1]<9 and 0<=src[0]<9 and 0<=src[1]<9):
-				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return valid coordinates.\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				out = self.cheat_fallback(settings)
-				src, dst = out
-
-			if self.cur_player == -1:
-				src = 8-src[0], 8-src[1]
-				dst = 8-dst[0], 8-dst[1]
-
-			print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
-			result = self.play_move(src, dst, settings)
-
-			if result is not None:
-				print(result)
-				out = self.cheat_fallback(settings)
-				src, dst = out
-				if self.cur_player == -1:
-					src = 8-src[0], 8-src[1]
-					dst = 8-dst[0], 8-dst[1]
+				src, dst = self.apply_move(settings, self.cheat_fallback(settings))
 
 			if settings.gui_enabled:
 				move_queue.put((src, dst))
@@ -290,41 +298,4 @@ class Game:
 		else:
 			board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
 
-		moves = get_moves(board)
-		return random.choice(moves)
-
-
-# functions for making random engine moves (courtesy of 2iq bot orz)
-
-def surrounding_tiles(row, col):
-    '''returns in-bounds movement tiles for any coordinate'''
-    tiles = []
-    for change_in_row, change_in_col in DIRECTIONS:
-        new_row, new_col = row + change_in_row, col + change_in_col
-        if 0 <= new_row <= 8 and 0 <= new_col <= 8:
-            tiles.append((new_row, new_col))
-
-    return tiles
-
-def get_moves(board):
-    '''returns all valid moves ((piece_row, piece_column), (new_row, new_column)) in a list'''
-    moves = []
-    for piece_row in range(9):
-        for piece_col in range(9):
-            for new_row, new_col in surrounding_tiles(piece_row, piece_col):
-                piece = board[piece_row][piece_col]
-                dest = board[new_row][new_col]
-
-                if piece != State.myScissors and piece != State.myRock and piece != State.myPaper:
-                    continue # if the piece does not belong to the bot, dont move it lol
-
-                if dest == State.empty:
-                    moves.append(((piece_row, piece_col), (new_row, new_col)))
-                elif piece == State.myScissors and dest == State.opPaper:
-                    moves.append(((piece_row, piece_col), (new_row, new_col)))
-                elif piece == State.myRock and dest == State.opScissors:
-                    moves.append(((piece_row, piece_col), (new_row, new_col)))
-                elif piece == State.myPaper and dest == State.opRock:
-                    moves.append(((piece_row, piece_col), (new_row, new_col)))
-
-    return moves
+		return rand.make_move(board)
