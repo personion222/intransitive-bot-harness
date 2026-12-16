@@ -1,4 +1,4 @@
-import time, traceback
+import time, traceback, random
 from resources import *
 from impl.gui import run_mainloop
 import multiprocessing as mp
@@ -197,9 +197,11 @@ class Game:
 		# function signature checks
 		if not hasattr(settings.bluebot, "make_move"):
 			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
+			if out := self.cheat_fallback(settings) is None: return
 			return
 		if not hasattr(settings.redbot, "make_move"):
 			print(f"{self.player[-1]}\033[33m PROGRAM ERROR: make_move function does not exist \033[0m")
+			if out := self.cheat_fallback(settings) is None: return
 			return
 		
 		self.game_reset(settings.bluebot, settings.redbot)
@@ -216,7 +218,6 @@ class Game:
 		while True:
 			if self.winner is not None:
 				break
-			print(self.cur_player)
 			if self.cur_player == 1:
 				func = settings.bluebot.make_move
 				board = [[self.board[i][j] for j in range(9)] for i in range(9)]
@@ -236,21 +237,24 @@ class Game:
 				print(f"{self.player[self.cur_player]}\033[33m PROGRAM ERROR\n")
 				traceback.print_exc()
 				print("\033[0m", end = '')
-				return
+				out = self.cheat_fallback(settings)
 
 			if not isinstance(out, (tuple, list)) or len(out) != 2:
 				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				return
+				out = self.cheat_fallback(settings)
 			src, dst = out
 			if not isinstance(src, (tuple, list)) or len(src) != 2:
 				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				return
+				out = self.cheat_fallback(settings)
+				src, dst = out
 			if not isinstance(dst, (tuple, list)) or len(dst) != 2:
 				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return coordinates in the form ((piece_row, piece_column), (new_row, new_column)).\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				return
+				out = self.cheat_fallback(settings)
+				src, dst = out
 			if not (isinstance(dst[0], int) and isinstance(dst[1], int) and isinstance(src[0], int) and isinstance(src[1], int) and 0<=dst[0]<9 and 0<=dst[1]<9 and 0<=src[0]<9 and 0<=src[1]<9):
 				print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return valid coordinates.\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
-				return
+				out = self.cheat_fallback(settings)
+				src, dst = out
 
 			if self.cur_player == -1:
 				src = 8-src[0], 8-src[1]
@@ -261,10 +265,66 @@ class Game:
 
 			if result is not None:
 				print(result)
-				return
+				out = self.cheat_fallback(settings)
+				src, dst = out
+				if self.cur_player == -1:
+					src = 8-src[0], 8-src[1]
+					dst = 8-dst[0], 8-dst[1]
 
 			if settings.gui_enabled:
 				move_queue.put((src, dst))
 
 			self.print_board()
 			self.wait_confirm(settings, self.winner is not None)
+
+	def cheat_fallback(self, settings):
+		if settings.gui_enabled:
+			print('Press "enter" in the GUI to continue playing. (The engine will make a random move)')
+			self.hang.value = True
+			while self.hang.value: pass
+		else:
+			input('Press "enter" to continue playing. (The engine will make a random move)')
+
+		if self.cur_player == 1:
+			board = [[self.board[i][j] for j in range(9)] for i in range(9)]
+		else:
+			board = [[OPPOSITE[self.board[~i][~j]] for j in range(9)] for i in range(9)] # bitwise magic wololooo
+
+		moves = get_moves(board)
+		return random.choice(moves)
+
+
+# functions for making random engine moves (courtesy of 2iq bot orz)
+
+def surrounding_tiles(row, col):
+    '''returns in-bounds movement tiles for any coordinate'''
+    tiles = []
+    for change_in_row, change_in_col in DIRECTIONS:
+        new_row, new_col = row + change_in_row, col + change_in_col
+        if 0 <= new_row <= 8 and 0 <= new_col <= 8:
+            tiles.append((new_row, new_col))
+
+    return tiles
+
+def get_moves(board):
+    '''returns all valid moves ((piece_row, piece_column), (new_row, new_column)) in a list'''
+    moves = []
+    for piece_row in range(9):
+        for piece_col in range(9):
+            for new_row, new_col in surrounding_tiles(piece_row, piece_col):
+                piece = board[piece_row][piece_col]
+                dest = board[new_row][new_col]
+
+                if piece != State.myScissors and piece != State.myRock and piece != State.myPaper:
+                    continue # if the piece does not belong to the bot, dont move it lol
+
+                if dest == State.empty:
+                    moves.append(((piece_row, piece_col), (new_row, new_col)))
+                elif piece == State.myScissors and dest == State.opPaper:
+                    moves.append(((piece_row, piece_col), (new_row, new_col)))
+                elif piece == State.myRock and dest == State.opScissors:
+                    moves.append(((piece_row, piece_col), (new_row, new_col)))
+                elif piece == State.myPaper and dest == State.opRock:
+                    moves.append(((piece_row, piece_col), (new_row, new_col)))
+
+    return moves

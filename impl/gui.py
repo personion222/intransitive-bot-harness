@@ -103,7 +103,7 @@ class GUIBoard:
 						), (top_left[0] + 2, top_left[1] + 2)
 					)
 
-			if len(self.move_surfs) > MOVE_LOG:
+			while len(self.move_surfs) > MOVE_LOG:
 				self.move_surfs.pop(0)
 
 			for move_idx, move_surf in enumerate(reversed(self.move_surfs)):
@@ -126,15 +126,15 @@ class GUIBoard:
 		take_txt = ""
 
 		for piece_idx, piece in enumerate(self.pieces):
-			if piece.board_pos == dst:
+			if piece.board_pos[0] == dst[0] and piece.board_pos[1] == dst[1]:
 				take_idx = piece_idx
 				take_txt = ", takes " + piece.piece_type
-			if piece.board_pos == src:
+			if piece.board_pos[0] == src[0] and piece.board_pos[1] == src[1]:
 				piece.move(dst)
 				move_txt = piece.piece_type + " to " + f"{dst[1]}, {dst[0]}"
 				move_colour = piece.colour
 
-		if take_idx:
+		if take_idx is not None:
 			self.pieces.pop(take_idx)
 
 		self.move_surfs.append(self.ui_font.render(move_txt + take_txt, True, move_colour))
