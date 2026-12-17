@@ -99,7 +99,7 @@ class GUIBoard:
 						))
 					self.screen.blit(
 						self.caption_font.render(
-							f"{x}, {y}", True, MUTED
+							f"{y}, {x}", True, MUTED
 						), (top_left[0] + 2, top_left[1] + 2)
 					)
 
