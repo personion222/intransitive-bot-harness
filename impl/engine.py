@@ -150,14 +150,14 @@ class Game:
 			print(f"{self.player[1]}\033[33m PROGRAM ERROR: make_move function did not return valid coordinates.\nbot returned: {str(out)[:LOGCUTOFF] + ('...' if len(str(out)) > LOGCUTOFF else '')} \033[0m")
 			return False
 
-		print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
-
 		# convert to tuple so that you can do src==dst
 		src = tuple(src)
 		dst = tuple(dst)
 		if self.cur_player == -1:
 			src = 8-src[0], 8-src[1]
 			dst = 8-dst[0], 8-dst[1]
+
+		print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
 
 		# check move distance
 		if abs(src[0]-dst[0]) > 1 or abs(src[1]-dst[1]) > 1 or src == dst:
