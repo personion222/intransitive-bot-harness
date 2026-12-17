@@ -157,7 +157,7 @@ class Game:
 			src = 8-src[0], 8-src[1]
 			dst = 8-dst[0], 8-dst[1]
 
-		print(f"{self.player[self.cur_player]} Played ({src[1]},{src[0]}) -> ({dst[1]},{dst[0]}).")
+		print(f"{self.player[self.cur_player]} Played ({src[0]},{src[1]}) -> ({dst[0]},{dst[1]}).")
 
 		# check move distance
 		if abs(src[0]-dst[0]) > 1 or abs(src[1]-dst[1]) > 1 or src == dst:

@@ -4,7 +4,7 @@ BLUE = "2iq"
 RED = "2iq"
 
 # if the delay is set to a negative number, then the user must manually press the "enter" key to advance the game.
-DELAY = 0.01 # second(s)
+DELAY = -1 # second(s)
 
 # if no one takes any pieces in this many turns, then the game is a draw
 REPETITION = 100

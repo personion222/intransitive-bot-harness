@@ -131,7 +131,7 @@ class GUIBoard:
 				take_txt = ", takes " + piece.piece_type
 			if piece.board_pos[0] == src[0] and piece.board_pos[1] == src[1]:
 				piece.move(dst)
-				move_txt = piece.piece_type + " to " + f"{dst[1]}, {dst[0]}"
+				move_txt = piece.piece_type + " to " + f"{dst[0]}, {dst[1]}"
 				move_colour = piece.colour
 
 		if take_idx is not None:
